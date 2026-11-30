@@ -1,15 +1,18 @@
 require('dotenv').config();
 
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const { sequelize, Document, User } = require('./models');
 const { connectMongo } = require('./mongo/connect');
+const { attachSockets, emitDocumentStatus } = require('./sockets');
 const authRoutes = require('./routes/auth');
 const mongoDocumentRoutes = require('./routes/mongoDocuments');
 const { authenticate } = require('./middleware/auth');
 const { isAdmin } = require('./middleware/isAdmin');
 
 const app = express();
+const server = http.createServer(app);
 const PORT = process.env.PORT || 3000;
 const ALLOWED_TYPES = ['pdf', 'docx', 'image'];
 const ALLOWED_STATUSES = ['uploaded', 'processing', 'ready'];
@@ -175,7 +178,19 @@ app.put('/api/documents/:id', authenticate, async (req, res, next) => {
       });
     }
 
+    const fromStatus = doc.status;
     await doc.update(buildPayload(req.body));
+
+    if (fromStatus !== doc.status) {
+      emitDocumentStatus({
+        documentId: doc.id,
+        fileName: doc.fileName,
+        fromStatus,
+        status: doc.status,
+        email: req.user.email
+      });
+    }
+
     res.status(200).json({ success: true, data: doc });
   } catch (err) {
     next(err);
@@ -238,7 +253,9 @@ async function start() {
 
     await connectMongo();
 
-    app.listen(PORT, () => {
+    attachSockets(server);
+
+    server.listen(PORT, () => {
       console.log(`Сервер запущен: http://localhost:${PORT}`);
     });
   } catch (err) {

@@ -1,7 +1,7 @@
 import DocumentCard from './DocumentCard.jsx';
 import DocumentSearch from './DocumentSearch.jsx';
 
-function DocumentList({ visible, filterType, onFilterChange, onEdit, onDelete }) {
+function DocumentList({ visible, filterType, onFilterChange, onEdit, onDelete, selectedId, onSelect }) {
   return (
     <div className="card list-card">
       <div className="toolbar">
@@ -13,6 +13,13 @@ function DocumentList({ visible, filterType, onFilterChange, onEdit, onDelete })
         <p className="empty">Нет документов для выбранного фильтра.</p>
       ) : (
         <table>
+          <colgroup>
+            <col className="col-file" />
+            <col className="col-type" />
+            <col className="col-status" />
+            <col className="col-size" />
+            <col className="col-actions" />
+          </colgroup>
           <thead>
             <tr>
               <th>Файл</th>
@@ -27,6 +34,8 @@ function DocumentList({ visible, filterType, onFilterChange, onEdit, onDelete })
               <DocumentCard
                 key={doc.id}
                 doc={doc}
+                selected={String(selectedId) === String(doc.id)}
+                onSelect={onSelect}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />

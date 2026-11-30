@@ -1,4 +1,5 @@
 import './App.css';
+import DocumentChat from './components/DocumentChat.jsx';
 import DocumentEditor from './components/DocumentEditor.jsx';
 import DocumentList from './components/DocumentList.jsx';
 import DocumentStats from './components/DocumentStats.jsx';
@@ -6,6 +7,8 @@ import LoginForm from './components/LoginForm.jsx';
 import Notification from './components/Notification.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { useDocumentsLogic } from './hooks/useDocumentsLogic.js';
+import { useSocket } from './hooks/useSocket.js';
+import { LOBBY_ID } from './socket.js';
 
 function App() {
   const { token, user, loading: authLoading, error: authError, login, logout } = useAuth();
@@ -23,12 +26,31 @@ function App() {
     setNotice,
     handleSubmit,
     handleRemove,
+    applyRemoteStatus,
     form,
     editingId,
     handleChange,
     resetForm,
-    startEdit
+    startEdit,
+    documents
   } = useDocumentsLogic(Boolean(token));
+  const {
+    connected,
+    roomId,
+    messages,
+    typing,
+    liveNotice,
+    setLiveNotice,
+    joinRoom,
+    sendMessage,
+    sendTyping
+  } = useSocket(token, user, {
+    onDocumentStatus: (payload) => {
+      applyRemoteStatus(payload.documentId, payload.status);
+    }
+  });
+
+  const chatDoc = documents.find((doc) => String(doc.id) === String(roomId));
 
   return (
     <div className="shell">
@@ -56,9 +78,12 @@ function App() {
         ) : (
           <>
             <Notification
-              message={notice}
-              tone={noticeTone}
-              onClose={() => setNotice('')}
+              message={liveNotice || notice}
+              tone={liveNotice ? 'ok' : noticeTone}
+              onClose={() => {
+                if (liveNotice) setLiveNotice('');
+                else setNotice('');
+              }}
             />
 
             {loading && (
@@ -91,8 +116,21 @@ function App() {
                   visible={visible}
                   filterType={filterType}
                   onFilterChange={setFilterType}
+                  selectedId={roomId}
+                  onSelect={(doc) => joinRoom(doc.id)}
                   onEdit={startEdit}
                   onDelete={handleRemove}
+                />
+                <DocumentChat
+                  connected={connected}
+                  roomId={roomId}
+                  roomTitle={chatDoc?.fileName}
+                  messages={messages}
+                  typing={typing}
+                  currentEmail={user?.email}
+                  onJoinLobby={() => joinRoom(LOBBY_ID)}
+                  onSend={sendMessage}
+                  onTyping={sendTyping}
                 />
               </div>
             </section>

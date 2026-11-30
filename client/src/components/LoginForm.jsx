@@ -14,7 +14,9 @@ function LoginForm({ onLogin, loading, error }) {
       <h2>Вход</h2>
       <p className="hint">
         JWT обязателен: без токена API документов недоступен.
-        Демо: user@metadata.local / user123 или admin@metadata.local / admin123
+        Демо: user@metadata.local / user123, user2@metadata.local / user123
+        или admin@metadata.local / admin123. Два окна: user и admin — общий чат
+        и комнаты документов (админ видит файлы пользователя).
       </p>
       <form onSubmit={handleSubmit}>
         <label>

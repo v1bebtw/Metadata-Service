@@ -97,6 +97,14 @@ export function useDocuments(enabled) {
     }
   }
 
+  function applyRemoteStatus(documentId, status) {
+    setDocuments((prev) => prev.map((doc) => (
+      doc.id === documentId || String(doc.id) === String(documentId)
+        ? { ...doc, status }
+        : doc
+    )));
+  }
+
   async function removeDocument(id) {
     const snapshot = documentsRef.current.find((doc) => doc.id === id);
     setDocuments((prev) => prev.filter((doc) => doc.id !== id));
@@ -119,6 +127,7 @@ export function useDocuments(enabled) {
     loadDocuments,
     addDocument,
     updateDocument,
-    removeDocument
+    removeDocument,
+    applyRemoteStatus
   };
 }

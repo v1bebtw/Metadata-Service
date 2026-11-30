@@ -12,7 +12,8 @@ export function useDocumentsLogic(enabled) {
     loadDocuments,
     addDocument,
     updateDocument,
-    removeDocument
+    removeDocument,
+    applyRemoteStatus
   } = useDocuments(enabled);
   const formState = useDocumentForm();
   const { filterType, setFilterType, visible } = useDocumentFilter(documents);
@@ -95,6 +96,7 @@ export function useDocumentsLogic(enabled) {
     setNotice,
     handleSubmit,
     handleRemove,
+    applyRemoteStatus,
     ...formState
   };
 }
