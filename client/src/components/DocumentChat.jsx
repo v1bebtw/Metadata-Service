@@ -46,7 +46,7 @@ function DocumentChat({
         ) : (
           messages.map((item, index) => (
             <li
-              key={`${item.at}-${index}`}
+              key={item._id || `${item.at}-${index}`}
               className={item.email === currentEmail ? 'chat-mine' : ''}
             >
               <strong>{item.email}</strong>

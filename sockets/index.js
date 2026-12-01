@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const { ChatMessage, toClient, loadHistory } = require('../mongo/chatMessage');
 
 const CLIENT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 const LOBBY = 'lobby';
@@ -42,9 +43,13 @@ function attachSockets(httpServer) {
       email,
       socketId: socket.id
     });
+    loadHistory(LOBBY)
+      .then((history) => socket.emit('chat_history', history))
+      .catch(() => socket.emit('chat_history', []));
 
-    socket.on('join_document', (documentId) => {
-      const nextRoom = roomName(documentId);
+    socket.on('join_document', async (documentId) => {
+      const roomSlug = String(documentId || LOBBY);
+      const nextRoom = roomName(roomSlug);
       for (const room of socket.rooms) {
         if (room.startsWith('doc:') && room !== nextRoom) {
           socket.leave(room);
@@ -54,8 +59,14 @@ function attachSockets(httpServer) {
       socket.to(nextRoom).emit('room_user', {
         type: 'join',
         email,
-        documentId: documentId || LOBBY
+        documentId: roomSlug
       });
+      try {
+        const history = await loadHistory(roomSlug);
+        socket.emit('chat_history', history);
+      } catch (err) {
+        socket.emit('chat_history', []);
+      }
     });
 
     socket.on('leave_document', (documentId) => {
@@ -68,17 +79,30 @@ function attachSockets(httpServer) {
       });
     });
 
-    socket.on('chat_message', (payload = {}) => {
-      const text = String(payload.text || '').trim();
+    socket.on('chat_message', async (payload = {}) => {
+      const text = String(payload.text || '').trim().slice(0, 500);
       if (!text) return;
 
-      const documentId = payload.documentId || LOBBY;
-      io.to(roomName(documentId)).emit('chat_message', {
+      const documentId = String(payload.documentId || LOBBY);
+      let message = {
         documentId,
-        text: text.slice(0, 500),
+        text,
         email,
         at: new Date().toISOString()
-      });
+      };
+
+      try {
+        const saved = await ChatMessage.create({
+          room: documentId,
+          email,
+          text
+        });
+        message = toClient(saved);
+      } catch (err) {
+        console.error('Не удалось сохранить сообщение чата:', err.message);
+      }
+
+      io.to(roomName(documentId)).emit('chat_message', message);
     });
 
     socket.on('typing', (payload = {}) => {

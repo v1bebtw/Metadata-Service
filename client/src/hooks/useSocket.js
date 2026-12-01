@@ -44,8 +44,17 @@ export function useSocket(token, user, { onDocumentStatus } = {}) {
       setLiveNotice(`${payload.email} ${verb}`);
     });
 
+    socket.on('chat_history', (history) => {
+      setMessages(Array.isArray(history) ? history : []);
+    });
+
     socket.on('chat_message', (payload) => {
-      setMessages((prev) => [...prev, payload]);
+      setMessages((prev) => {
+        if (payload._id && prev.some((item) => item._id === payload._id)) {
+          return prev;
+        }
+        return [...prev, payload];
+      });
     });
 
     socket.on('typing', (payload) => {
@@ -79,7 +88,6 @@ export function useSocket(token, user, { onDocumentStatus } = {}) {
       socket.emit('join_document', next);
     }
     setRoomId(next);
-    setMessages([]);
     setTyping('');
   }, []);
 
