@@ -2,7 +2,23 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { ChatMessage, toClient, loadHistory } = require('../mongo/chatMessage');
 
-const CLIENT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+function clientOrigins() {
+  const extra = String(process.env.CLIENT_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost',
+    'http://127.0.0.1',
+    'http://localhost:80',
+    'http://127.0.0.1:80',
+    ...extra
+  ];
+}
+
+const CLIENT_ORIGINS = clientOrigins();
 const LOBBY = 'lobby';
 
 let io = null;

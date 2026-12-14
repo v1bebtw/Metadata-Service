@@ -14,7 +14,11 @@ function DocumentCard({ doc, selected, onSelect, onEdit, onDelete }) {
       <td>
         <span className={`badge badge-${doc.fileType}`}>{doc.fileType}</span>
       </td>
-      <td>{STATUS_LABEL[doc.status] || doc.status}</td>
+      <td>
+        <span className={`status-pill status-${doc.status}`}>
+          {STATUS_LABEL[doc.status] || doc.status}
+        </span>
+      </td>
       <td>{formatSize(doc.fileSizeBytes)}</td>
       <td onClick={(event) => event.stopPropagation()}>
         <DocumentActions

@@ -27,7 +27,7 @@ function DocumentEditor({
   return (
     <aside className="card form-card">
       <h2>{editingId !== null ? 'Редактирование' : 'Новый документ'}</h2>
-      <p className="hint">Данные сохраняются на сервере. Список обновляется сразу, затем подтверждается ответом API.</p>
+      <p className="hint">Сразу в списке, потом подтверждение с сервера.</p>
 
       <form onSubmit={handleFormSubmit}>
         <label>

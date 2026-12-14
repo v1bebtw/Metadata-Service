@@ -4,3 +4,5 @@ npm-debug.log*
 .env
 *.log
 client/dist
+test-results/
+playwright-report/

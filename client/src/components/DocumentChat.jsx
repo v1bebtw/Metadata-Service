@@ -25,7 +25,7 @@ function DocumentChat({
   return (
     <div className="card chat-card">
       <div className="toolbar">
-        <h2>Чат в реальном времени</h2>
+        <h2>Чат</h2>
         <span className={connected ? 'chip chip-live' : 'chip'}>
           {connected ? 'сокет онлайн' : 'нет сокета'}
         </span>

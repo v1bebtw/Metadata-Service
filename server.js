@@ -17,8 +17,24 @@ const PORT = process.env.PORT || 3000;
 const ALLOWED_TYPES = ['pdf', 'docx', 'image'];
 const ALLOWED_STATUSES = ['uploaded', 'processing', 'ready'];
 
+function clientOrigins() {
+  const extra = String(process.env.CLIENT_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost',
+    'http://127.0.0.1',
+    'http://localhost:80',
+    'http://127.0.0.1:80',
+    ...extra
+  ];
+}
+
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173']
+  origin: clientOrigins()
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -228,6 +244,10 @@ app.delete('/api/documents/:id', authenticate, async (req, res, next) => {
 });
 
 app.use('/api/mongo/documents', mongoDocumentRoutes);
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ success: true, status: 'ok' });
+});
 
 app.get('/test-500', (req, res, next) => {
   next(new Error('Тестовая внутренняя ошибка сервера'));

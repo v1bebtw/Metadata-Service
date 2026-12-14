@@ -52,8 +52,12 @@ function App() {
 
   const chatDoc = documents.find((doc) => String(doc.id) === String(roomId));
 
+  if (!token) {
+    return <LoginForm onLogin={login} loading={authLoading} error={authError} />;
+  }
+
   return (
-    <div className="shell">
+    <div className="shell app-shell">
       <header className="topbar">
         <div className="brand">
           <span className="logo" aria-hidden="true">MS</span>
@@ -62,21 +66,15 @@ function App() {
             <p>Каталог документов и метаданных</p>
           </div>
         </div>
-        {user ? (
-          <div className="top-actions">
-            <span className="chip">{user.email}</span>
-            <button type="button" className="secondary" onClick={logout}>
-              Выйти
-            </button>
-          </div>
-        ) : null}
+        <div className="top-actions">
+          <span className="chip">{user.email}</span>
+          <button type="button" className="secondary" onClick={logout}>
+            Выйти
+          </button>
+        </div>
       </header>
 
       <main className="app">
-        {!token ? (
-          <LoginForm onLogin={login} loading={authLoading} error={authError} />
-        ) : (
-          <>
             <Notification
               message={liveNotice || notice}
               tone={liveNotice ? 'ok' : noticeTone}
@@ -134,8 +132,6 @@ function App() {
                 />
               </div>
             </section>
-          </>
-        )}
       </main>
     </div>
   );
