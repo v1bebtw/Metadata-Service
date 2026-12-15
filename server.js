@@ -1,5 +1,10 @@
 require('dotenv').config();
 
+if (process.env.DATABASE_URL && !/[?&]sslmode=/.test(process.env.DATABASE_URL)) {
+  const sep = process.env.DATABASE_URL.includes('?') ? '&' : '?';
+  process.env.DATABASE_URL += `${sep}sslmode=require`;
+}
+
 const http = require('http');
 const express = require('express');
 const cors = require('cors');

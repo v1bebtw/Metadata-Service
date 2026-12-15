@@ -10,4 +10,4 @@ RUN mkdir -p /app/uploads
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx sequelize-cli db:migrate && (npx sequelize-cli db:seed:all || true) && node server.js"]
+CMD ["sh", "-c", "if [ -n \"$DATABASE_URL\" ] && ! echo \"$DATABASE_URL\" | grep -q 'sslmode='; then if echo \"$DATABASE_URL\" | grep -q '?'; then export DATABASE_URL=\"${DATABASE_URL}&sslmode=require\"; else export DATABASE_URL=\"${DATABASE_URL}?sslmode=require\"; fi; fi; npx sequelize-cli db:migrate && (npx sequelize-cli db:seed:all || true) && node server.js"]
