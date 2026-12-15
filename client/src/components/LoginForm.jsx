@@ -6,14 +6,40 @@ const DEMOS = [
   { email: 'admin@metadata.local', password: 'admin123', label: 'admin' }
 ];
 
-function LoginForm({ onLogin, loading, error }) {
+function LoginForm({
+  onLogin,
+  onRegister,
+  loading,
+  error,
+  info
+}) {
+  const [mode, setMode] = useState('login');
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('user@metadata.local');
   const [password, setPassword] = useState('user123');
+  const [passwordRepeat, setPasswordRepeat] = useState('');
+  const [localError, setLocalError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setLocalError('');
+    if (mode === 'register') {
+      if (password !== passwordRepeat) {
+        setLocalError('Пароли не совпадают');
+        return;
+      }
+      const ok = await onRegister({ displayName, email, password });
+      if (ok) {
+        setMode('login');
+        setPassword('');
+        setPasswordRepeat('');
+      }
+      return;
+    }
     await onLogin(email, password);
   }
+
+  const shownError = localError || error;
 
   return (
     <div className="login-screen">
@@ -24,7 +50,9 @@ function LoginForm({ onLogin, loading, error }) {
         </div>
         <h1>Каталог документов<br />в одном месте</h1>
         <p className="login-hero-lead">
-          Метаданные, статусы и живой чат по файлам — с JWT и ролями.
+          {window.location.pathname.startsWith('/share/')
+            ? 'Войдите, чтобы файл по ссылке появился в вашем каталоге и чате.'
+            : 'Метаданные, статусы и живой чат по файлам — с JWT и ролями.'}
         </p>
         <ul className="login-features">
           <li>
@@ -38,7 +66,7 @@ function LoginForm({ onLogin, loading, error }) {
             <span>02</span>
             <div>
               <strong>Доступ</strong>
-              <p>user видит своё, admin — весь список</p>
+              <p>свои файлы, ссылки и подтверждённая почта</p>
             </div>
           </li>
           <li>
@@ -67,12 +95,52 @@ function LoginForm({ onLogin, loading, error }) {
 
       <section className="login-panel">
         <aside className="card form-card login-card">
+          <div className="login-tabs">
+            <button
+              type="button"
+              className={mode === 'login' ? 'login-tab active' : 'login-tab'}
+              onClick={() => setMode('login')}
+            >
+              Вход
+            </button>
+            <button
+              type="button"
+              className={mode === 'register' ? 'login-tab active' : 'login-tab'}
+              onClick={() => {
+                setMode('register');
+                setEmail('');
+                setPassword('');
+                setPasswordRepeat('');
+              }}
+            >
+              Регистрация
+            </button>
+          </div>
+
           <div className="login-head">
-            <h2>Вход в каталог</h2>
-            <p className="login-sub">Без JWT API документов недоступен</p>
+            <h2>{mode === 'login' ? 'Вход в каталог' : 'Новый аккаунт'}</h2>
+            <p className="login-sub">
+              {mode === 'login'
+                ? 'Введите почту и пароль, чтобы открыть каталог.'
+                : 'Придумайте имя, укажите почту и пароль. Имя будет видно другим в чате.'}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit}>
+            {mode === 'register' && (
+              <label>
+                Имя аккаунта
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  autoComplete="nickname"
+                  minLength={2}
+                  maxLength={40}
+                  required
+                />
+              </label>
+            )}
             <label>
               Email
               <input
@@ -89,34 +157,53 @@ function LoginForm({ onLogin, loading, error }) {
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                minLength={6}
                 required
               />
             </label>
-            {error ? <p className="form-error">{error}</p> : null}
+            {mode === 'register' && (
+              <label>
+                Повтор пароля
+                <input
+                  type="password"
+                  value={passwordRepeat}
+                  onChange={(event) => setPasswordRepeat(event.target.value)}
+                  autoComplete="new-password"
+                  minLength={6}
+                  required
+                />
+              </label>
+            )}
+            {info ? <p className="form-ok">{info}</p> : null}
+            {shownError ? <p className="form-error">{shownError}</p> : null}
             <button type="submit" className="login-submit" disabled={loading}>
-              {loading ? 'Вход…' : 'Войти'}
+              {loading
+                ? 'Подождите…'
+                : mode === 'login' ? 'Войти' : 'Зарегистрироваться'}
             </button>
           </form>
 
-          <div className="login-demos">
-            <p>Демо-аккаунты</p>
-            <div>
-              {DEMOS.map((demo) => (
-                <button
-                  key={demo.email}
-                  type="button"
-                  className={email === demo.email ? 'login-demo active' : 'login-demo'}
-                  onClick={() => {
-                    setEmail(demo.email);
-                    setPassword(demo.password);
-                  }}
-                >
-                  {demo.label}
-                </button>
-              ))}
+          {mode === 'login' && (
+            <div className="login-demos">
+              <p>Демо-аккаунты</p>
+              <div>
+                {DEMOS.map((demo) => (
+                  <button
+                    key={demo.email}
+                    type="button"
+                    className={email === demo.email ? 'login-demo active' : 'login-demo'}
+                    onClick={() => {
+                      setEmail(demo.email);
+                      setPassword(demo.password);
+                    }}
+                  >
+                    {demo.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </aside>
       </section>
     </div>

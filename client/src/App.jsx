@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import './App.css';
 import DocumentChat from './components/DocumentChat.jsx';
 import DocumentEditor from './components/DocumentEditor.jsx';
@@ -5,13 +6,26 @@ import DocumentList from './components/DocumentList.jsx';
 import DocumentStats from './components/DocumentStats.jsx';
 import LoginForm from './components/LoginForm.jsx';
 import Notification from './components/Notification.jsx';
+import ProfilePanel from './components/ProfilePanel.jsx';
+import SharePanel from './components/SharePanel.jsx';
 import { useAuth } from './hooks/useAuth.js';
-import { useDocumentsLogic } from './hooks/useDocumentsLogic.js';
+import { capturePendingShare, useDocumentsLogic } from './hooks/useDocumentsLogic.js';
 import { useSocket } from './hooks/useSocket.js';
 import { LOBBY_ID } from './socket.js';
 
 function App() {
-  const { token, user, loading: authLoading, error: authError, login, logout } = useAuth();
+  const {
+    token,
+    user,
+    loading: authLoading,
+    error: authError,
+    info: authInfo,
+    login,
+    register,
+    updateProfile,
+    logout
+  } = useAuth();
+  const [profileOpen, setProfileOpen] = useState(false);
   const {
     visible,
     stats,
@@ -26,12 +40,24 @@ function App() {
     setNotice,
     handleSubmit,
     handleRemove,
+    handleDownload,
+    handleShare,
+    handleLeave,
+    handleRotateShare,
+    handleRevokeShare,
+    handleRevokeRecipient,
+    copyShareLink,
+    shareState,
+    setShareState,
     applyRemoteStatus,
     form,
     editingId,
     handleChange,
+    handleFileChange,
+    clearFile,
     resetForm,
     startEdit,
+    fileKey,
     documents
   } = useDocumentsLogic(Boolean(token));
   const {
@@ -53,7 +79,16 @@ function App() {
   const chatDoc = documents.find((doc) => String(doc.id) === String(roomId));
 
   if (!token) {
-    return <LoginForm onLogin={login} loading={authLoading} error={authError} />;
+    capturePendingShare();
+    return (
+      <LoginForm
+        onLogin={login}
+        onRegister={register}
+        loading={authLoading}
+        error={authError}
+        info={authInfo}
+      />
+    );
   }
 
   return (
@@ -67,7 +102,10 @@ function App() {
           </div>
         </div>
         <div className="top-actions">
-          <span className="chip">{user.email}</span>
+          <span className="chip">{user.displayName || user.email}</span>
+          <button type="button" className="secondary" onClick={() => setProfileOpen(true)}>
+            Профиль
+          </button>
           <button type="button" className="secondary" onClick={logout}>
             Выйти
           </button>
@@ -103,7 +141,11 @@ function App() {
               <DocumentEditor
                 form={form}
                 editingId={editingId}
+                fileKey={fileKey}
+                hasExistingFile={Boolean(documents.find((doc) => doc.id === editingId)?.hasFile)}
                 onChange={handleChange}
+                onFileChange={handleFileChange}
+                onFileClear={clearFile}
                 onSubmit={handleSubmit}
                 onCancel={resetForm}
               />
@@ -118,6 +160,9 @@ function App() {
                   onSelect={(doc) => joinRoom(doc.id)}
                   onEdit={startEdit}
                   onDelete={handleRemove}
+                  onDownload={handleDownload}
+                  onShare={handleShare}
+                  onLeave={handleLeave}
                 />
                 <DocumentChat
                   connected={connected}
@@ -125,7 +170,7 @@ function App() {
                   roomTitle={chatDoc?.fileName}
                   messages={messages}
                   typing={typing}
-                  currentEmail={user?.email}
+                  currentUser={user}
                   onJoinLobby={() => joinRoom(LOBBY_ID)}
                   onSend={sendMessage}
                   onTyping={sendTyping}
@@ -133,6 +178,22 @@ function App() {
               </div>
             </section>
       </main>
+      {profileOpen && (
+        <ProfilePanel
+          user={user}
+          loading={authLoading}
+          onSave={updateProfile}
+          onClose={() => setProfileOpen(false)}
+        />
+      )}
+      <SharePanel
+        shareState={shareState}
+        onCopy={copyShareLink}
+        onRotate={handleRotateShare}
+        onRevoke={handleRevokeShare}
+        onRevokeRecipient={handleRevokeRecipient}
+        onClose={() => setShareState(null)}
+      />
     </div>
   );
 }

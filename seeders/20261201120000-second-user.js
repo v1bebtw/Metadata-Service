@@ -16,6 +16,8 @@ module.exports = {
       email: 'user2@metadata.local',
       passwordHash,
       role: 'user',
+      displayName: 'Второй пользователь',
+      emailVerified: true,
       createdAt: now,
       updatedAt: now
     }]);

@@ -8,6 +8,10 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'userId',
         as: 'owner'
       });
+      Document.hasMany(models.DocumentShare, {
+        foreignKey: 'documentId',
+        as: 'shares'
+      });
     }
   }
 
@@ -43,6 +47,19 @@ module.exports = (sequelize, DataTypes) => {
     userId: {
       type: DataTypes.INTEGER,
       allowNull: true
+    },
+    storageKey: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    mimeType: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    shareToken: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true
     }
   }, {
     sequelize,

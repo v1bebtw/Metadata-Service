@@ -28,6 +28,22 @@ export function loginRequest(email, password) {
   return axios.post(`${authOrigin()}/auth/login`, { email, password });
 }
 
+export function registerRequest({ displayName, email, password }) {
+  return axios.post(`${authOrigin()}/auth/register`, { displayName, email, password });
+}
+
+export function fetchProfile() {
+  return axios.get(`${authOrigin()}/profile`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` }
+  });
+}
+
+export function updateProfileRequest(payload) {
+  return axios.patch(`${authOrigin()}/profile`, payload, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` }
+  });
+}
+
 export function fetchDocuments() {
   return api.get('/documents');
 }
@@ -42,6 +58,46 @@ export function updateDocumentRequest(id, updated) {
 
 export function deleteDocumentRequest(id) {
   return api.delete(`/documents/${id}`);
+}
+
+export function claimShareRequest(token) {
+  return api.post(`/share/${encodeURIComponent(token)}`);
+}
+
+export function createShareRequest(id) {
+  return api.post(`/documents/${id}/share`);
+}
+
+export function rotateShareRequest(id) {
+  return api.post(`/documents/${id}/share/rotate`);
+}
+
+export function revokeShareRequest(id) {
+  return api.delete(`/documents/${id}/share`);
+}
+
+export function fetchSharesRequest(id) {
+  return api.get(`/documents/${id}/shares`);
+}
+
+export function revokeRecipientRequest(id, userId) {
+  return api.delete(`/documents/${id}/shares/${userId}`);
+}
+
+export function leaveDocumentRequest(id) {
+  return api.delete(`/documents/${id}/leave`);
+}
+
+export async function downloadDocumentFile(id, fileName) {
+  const { data } = await api.get(`/documents/${id}/file`, { responseType: 'blob' });
+  const url = URL.createObjectURL(data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName || 'document';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function delay(ms) {

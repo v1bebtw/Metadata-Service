@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { connectSocket, LOBBY_ID } from '../socket.js';
 
+function sameUser(payload, user) {
+  if (!user) return false;
+  if (payload.userId && user.id) return Number(payload.userId) === Number(user.id);
+  return payload.name && user.displayName && payload.name === user.displayName;
+}
+
 export function useSocket(token, user, { onDocumentStatus } = {}) {
   const socketRef = useRef(null);
   const statusHandler = useRef(onDocumentStatus);
@@ -33,15 +39,17 @@ export function useSocket(token, user, { onDocumentStatus } = {}) {
     });
 
     socket.on('presence', (payload) => {
-      if (payload.email === user?.email) return;
+      if (sameUser(payload, user)) return;
+      const who = payload.name || 'Участник';
       const verb = payload.type === 'join' ? 'подключился' : 'отключился';
-      setLiveNotice(`${payload.email} ${verb}`);
+      setLiveNotice(`${who} ${verb}`);
     });
 
     socket.on('room_user', (payload) => {
-      if (payload.email === user?.email) return;
+      if (sameUser(payload, user)) return;
+      const who = payload.name || 'Участник';
       const verb = payload.type === 'join' ? 'зашёл в комнату' : 'вышел из комнаты';
-      setLiveNotice(`${payload.email} ${verb}`);
+      setLiveNotice(`${who} ${verb}`);
     });
 
     socket.on('chat_history', (history) => {
@@ -58,16 +66,22 @@ export function useSocket(token, user, { onDocumentStatus } = {}) {
     });
 
     socket.on('typing', (payload) => {
-      if (payload.email === user?.email) return;
-      setTyping(payload.typing ? `${payload.email} печатает…` : '');
+      if (sameUser(payload, user)) return;
+      const who = payload.name || 'Участник';
+      setTyping(payload.typing ? `${who} печатает…` : '');
     });
 
     socket.on('document_status', (payload) => {
       statusHandler.current?.(payload);
-      if (payload.email === user?.email) return;
+      if (sameUser(payload, user)) return;
+      const who = payload.name || 'Участник';
       setLiveNotice(
-        `${payload.email} сменил статус «${payload.fileName}»: ${payload.fromStatus} → ${payload.status}`
+        `${who} сменил статус «${payload.fileName}»: ${payload.fromStatus} → ${payload.status}`
       );
+    });
+
+    socket.on('chat_error', (payload) => {
+      setLiveNotice(payload?.error || 'Нет доступа к чату');
     });
 
     socket.on('connect_error', () => {
@@ -79,7 +93,7 @@ export function useSocket(token, user, { onDocumentStatus } = {}) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [token, user?.email]);
+  }, [token, user?.id, user?.displayName]);
 
   const joinRoom = useCallback((documentId) => {
     const next = documentId || LOBBY_ID;

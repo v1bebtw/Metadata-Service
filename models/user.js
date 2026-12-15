@@ -8,12 +8,17 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'userId',
         as: 'documents'
       });
+      User.hasMany(models.DocumentShare, {
+        foreignKey: 'userId',
+        as: 'shares'
+      });
     }
 
     toSafeJSON() {
       return {
         id: this.id,
         email: this.email,
+        displayName: this.displayName,
         role: this.role
       };
     }
@@ -33,6 +38,32 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       defaultValue: 'user'
+    },
+    displayName: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'Пользователь'
+    },
+    emailVerified: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false
+    },
+    pendingEmail: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    verifyToken: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    verifyExpires: {
+      type: DataTypes.DATE,
+      allowNull: true
+    },
+    verifyPurpose: {
+      type: DataTypes.STRING,
+      allowNull: true
     }
   }, {
     sequelize,

@@ -7,7 +7,7 @@ function DocumentChat({
   roomTitle,
   messages,
   typing,
-  currentEmail,
+  currentUser,
   onJoinLobby,
   onSend,
   onTyping
@@ -47,9 +47,11 @@ function DocumentChat({
           messages.map((item, index) => (
             <li
               key={item._id || `${item.at}-${index}`}
-              className={item.email === currentEmail ? 'chat-mine' : ''}
+              className={
+                Number(item.userId) === Number(currentUser?.id) ? 'chat-mine' : ''
+              }
             >
-              <strong>{item.email}</strong>
+              <strong>{item.name || 'Участник'}</strong>
               <span>{item.text}</span>
             </li>
           ))

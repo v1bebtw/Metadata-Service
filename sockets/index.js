@@ -1,5 +1,8 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const { Document } = require('../models');
+const { canView } = require('../lib/access');
+const { setDocumentStatusEmitter } = require('../lib/events');
 const { ChatMessage, toClient, loadHistory } = require('../mongo/chatMessage');
 
 function clientOrigins() {
@@ -21,6 +24,14 @@ function clientOrigins() {
 const CLIENT_ORIGINS = clientOrigins();
 const LOBBY = 'lobby';
 
+async function assertRoomAccess(user, documentId) {
+  const slug = String(documentId || LOBBY);
+  if (!slug || slug === LOBBY) return true;
+  const doc = await Document.findByPk(slug);
+  if (!doc) return false;
+  return canView(user, doc);
+}
+
 let io = null;
 
 function roomName(documentId) {
@@ -28,6 +39,7 @@ function roomName(documentId) {
 }
 
 function attachSockets(httpServer) {
+  setDocumentStatusEmitter(emitDocumentStatus);
   io = new Server(httpServer, {
     cors: {
       origin: CLIENT_ORIGINS,
@@ -50,13 +62,15 @@ function attachSockets(httpServer) {
   });
 
   io.on('connection', (socket) => {
-    const email = socket.user.email;
-    console.log('User connected', socket.id, email);
+    const displayName = socket.user.name || 'Пользователь';
+    const userId = socket.user.id;
+    console.log('User connected', socket.id, displayName);
 
     socket.join(roomName(LOBBY));
     io.emit('presence', {
       type: 'join',
-      email,
+      name: displayName,
+      userId,
       socketId: socket.id
     });
     loadHistory(LOBBY)
@@ -65,6 +79,11 @@ function attachSockets(httpServer) {
 
     socket.on('join_document', async (documentId) => {
       const roomSlug = String(documentId || LOBBY);
+      const allowed = await assertRoomAccess(socket.user, roomSlug);
+      if (!allowed) {
+        socket.emit('chat_error', { error: 'Нет доступа к чату этого документа' });
+        return;
+      }
       const nextRoom = roomName(roomSlug);
       for (const room of socket.rooms) {
         if (room.startsWith('doc:') && room !== nextRoom) {
@@ -74,7 +93,8 @@ function attachSockets(httpServer) {
       socket.join(nextRoom);
       socket.to(nextRoom).emit('room_user', {
         type: 'join',
-        email,
+        name: displayName,
+        userId,
         documentId: roomSlug
       });
       try {
@@ -90,7 +110,8 @@ function attachSockets(httpServer) {
       socket.leave(room);
       socket.to(room).emit('room_user', {
         type: 'leave',
-        email,
+        name: displayName,
+        userId,
         documentId: documentId || LOBBY
       });
     });
@@ -100,17 +121,24 @@ function attachSockets(httpServer) {
       if (!text) return;
 
       const documentId = String(payload.documentId || LOBBY);
+      const allowed = await assertRoomAccess(socket.user, documentId);
+      if (!allowed) {
+        socket.emit('chat_error', { error: 'Нет доступа к чату этого документа' });
+        return;
+      }
       let message = {
         documentId,
         text,
-        email,
+        name: displayName,
+        userId,
         at: new Date().toISOString()
       };
 
       try {
         const saved = await ChatMessage.create({
           room: documentId,
-          email,
+          authorName: displayName,
+          userId,
           text
         });
         message = toClient(saved);
@@ -121,20 +149,24 @@ function attachSockets(httpServer) {
       io.to(roomName(documentId)).emit('chat_message', message);
     });
 
-    socket.on('typing', (payload = {}) => {
+    socket.on('typing', async (payload = {}) => {
       const documentId = payload.documentId || LOBBY;
+      const allowed = await assertRoomAccess(socket.user, documentId);
+      if (!allowed) return;
       socket.to(roomName(documentId)).emit('typing', {
         documentId,
-        email,
+        name: displayName,
+        userId,
         typing: Boolean(payload.typing)
       });
     });
 
     socket.on('disconnect', () => {
-      console.log('User disconnected', socket.id, email);
+      console.log('User disconnected', socket.id, displayName);
       io.emit('presence', {
         type: 'leave',
-        email,
+        name: displayName,
+        userId,
         socketId: socket.id
       });
     });

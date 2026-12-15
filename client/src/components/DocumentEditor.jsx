@@ -1,12 +1,18 @@
-import { STATUS_LABEL, STATUSES, TYPES } from '../constants.js';
+import { STATUS_LABEL, STATUSES, TYPES, formatSize } from '../constants.js';
 
 function DocumentEditor({
   form,
   editingId,
+  fileKey,
+  hasExistingFile,
   onChange,
+  onFileChange,
+  onFileClear,
   onSubmit,
   onCancel
 }) {
+  const typeLocked = Boolean(form.file || hasExistingFile);
+
   function handleNameChange(event) {
     event.target.setCustomValidity('');
     onChange(event);
@@ -24,12 +30,61 @@ function DocumentEditor({
     onSubmit(event);
   }
 
+  function handleDrop(event) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    onFileChange({ target: { files: [file] } });
+  }
+
   return (
     <aside className="card form-card">
       <h2>{editingId !== null ? 'Редактирование' : 'Новый документ'}</h2>
-      <p className="hint">Сразу в списке, потом подтверждение с сервера.</p>
+      <p className="hint">
+        {editingId !== null
+          ? hasExistingFile
+            ? 'Можно заменить файл на новую версию.'
+            : 'Прикрепите pdf, docx или изображение — до 10 МБ.'
+          : 'Можно сразу прикрепить файл или сначала добавить карточку, а файл — через «Изменить».'}
+      </p>
 
       <form onSubmit={handleFormSubmit}>
+        <div className="file-field">
+          <span>Файл</span>
+          {form.file ? (
+            <div className="file-chosen">
+              <div>
+                <strong>{form.file.name}</strong>
+                <span className="meta">
+                  {formatSize(form.file.size)}
+                  {editingId !== null && hasExistingFile ? ' · заменит текущий' : ' · будет загружен'}
+                </span>
+              </div>
+              <button type="button" className="secondary" onClick={onFileClear}>
+                Сбросить
+              </button>
+            </div>
+          ) : (
+            <label
+              className="file-drop"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={handleDrop}
+            >
+              <input
+                name="file"
+                type="file"
+                accept=".pdf,.docx,.png,.jpg,.jpeg,.gif,.webp"
+                onChange={onFileChange}
+                key={fileKey}
+              />
+              <strong>{hasExistingFile ? 'Заменить файл' : 'Прикрепить файл'}</strong>
+              <span>
+                Перетащите сюда или нажмите · pdf, docx, png, jpg · до 10 МБ
+              </span>
+            </label>
+          )}
+        </div>
+
         <label>
           Имя файла
           <input
@@ -45,24 +100,19 @@ function DocumentEditor({
 
         <label>
           Тип
-          <select name="fileType" value={form.fileType} onChange={onChange}>
+          <select
+            name="fileType"
+            value={form.fileType}
+            onChange={onChange}
+            disabled={typeLocked}
+          >
             {TYPES.map((type) => (
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
-        </label>
-
-        <label>
-          Размер (байт)
-          <input
-            name="fileSizeBytes"
-            type="number"
-            min="0"
-            max="1000000"
-            value={form.fileSizeBytes}
-            onChange={onChange}
-            placeholder="1048576"
-          />
+          {typeLocked && (
+            <span className="meta">Тип берётся из загруженного файла и его нельзя сменить</span>
+          )}
         </label>
 
         <label>

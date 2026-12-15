@@ -14,6 +14,8 @@ module.exports = {
         email: 'admin@metadata.local',
         passwordHash: adminHash,
         role: 'admin',
+        displayName: 'Админ',
+        emailVerified: true,
         createdAt: now,
         updatedAt: now
       },
@@ -21,6 +23,8 @@ module.exports = {
         email: 'user@metadata.local',
         passwordHash: passwordHash,
         role: 'user',
+        displayName: 'Пользователь',
+        emailVerified: true,
         createdAt: now,
         updatedAt: now
       }

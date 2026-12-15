@@ -35,13 +35,24 @@ export const INITIAL_DOCUMENTS = [
   }
 ];
 
+export const MAX_FILE_BYTES = 10_000_000;
+
 export const EMPTY_FORM = {
   fileName: '',
   fileType: 'pdf',
   fileSizeBytes: '',
   status: 'uploaded',
-  author: ''
+  author: '',
+  file: null
 };
+
+export function inferClientFileType(fileName) {
+  const name = String(fileName || '').toLowerCase();
+  if (name.endsWith('.pdf')) return 'pdf';
+  if (name.endsWith('.docx')) return 'docx';
+  if (/\.(png|jpe?g|gif|webp)$/.test(name)) return 'image';
+  return '';
+}
 
 export function formatSize(bytes) {
   const n = Number(bytes) || 0;

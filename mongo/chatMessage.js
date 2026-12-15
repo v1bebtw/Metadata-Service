@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 
 const chatMessageSchema = new mongoose.Schema({
   room: { type: String, required: true, index: true },
-  email: { type: String, required: true },
+  email: { type: String },
+  authorName: { type: String, required: true },
+  userId: { type: Number },
   text: { type: String, required: true, maxlength: 500 }
 }, {
   timestamps: true,
@@ -15,7 +17,8 @@ function toClient(doc) {
   return {
     _id: String(doc._id),
     documentId: doc.room,
-    email: doc.email,
+    name: doc.authorName || 'Участник',
+    userId: doc.userId || null,
     text: doc.text,
     at: (doc.createdAt || new Date()).toISOString()
   };

@@ -8,38 +8,60 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function signToken(user) {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.displayName
+    },
     process.env.JWT_SECRET,
     { expiresIn: '1h' }
   );
 }
 
+function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+function normalizeName(value) {
+  return String(value || '').trim();
+}
+
 router.post('/register', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body.email);
+    const password = String(req.body.password || '');
+    const displayName = normalizeName(req.body.displayName || req.body.name);
 
-    if (!email || !password) {
+    if (!email || !password || !displayName) {
       return res.status(400).json({
         success: false,
-        error: "Поля 'email' и 'password' обязательны"
+        error: 'Укажите имя, email и пароль'
       });
     }
 
-    if (!EMAIL_RE.test(String(email))) {
+    if (displayName.length < 2 || displayName.length > 40) {
+      return res.status(400).json({
+        success: false,
+        error: 'Имя должно содержать от 2 до 40 символов'
+      });
+    }
+
+    if (!EMAIL_RE.test(email)) {
       return res.status(400).json({
         success: false,
         error: 'Некорректный формат email'
       });
     }
 
-    if (String(password).length < 6) {
+    if (password.length < 6) {
       return res.status(400).json({
         success: false,
         error: 'Пароль должен содержать не менее 6 символов'
       });
     }
 
-    const exists = await User.findOne({ where: { email: String(email).toLowerCase() } });
+    const exists = await User.findOne({ where: { email } });
     if (exists) {
       return res.status(409).json({
         success: false,
@@ -47,16 +69,17 @@ router.post('/register', async (req, res, next) => {
       });
     }
 
-    const passwordHash = await bcrypt.hash(String(password), 10);
+    const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({
-      email: String(email).toLowerCase(),
+      email,
       passwordHash,
+      displayName,
       role: 'user'
     });
 
     res.status(201).json({
       success: true,
-      message: 'Пользователь зарегистрирован',
+      message: 'Аккаунт создан. Теперь можно войти.',
       data: user.toSafeJSON()
     });
   } catch (err) {
@@ -81,7 +104,7 @@ router.post('/login', async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({ where: { email: String(email).toLowerCase() } });
+    const user = await User.findOne({ where: { email: normalizeEmail(email) } });
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -110,4 +133,7 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-module.exports = router;
+module.exports = {
+  router,
+  signToken
+};
